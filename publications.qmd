@@ -28,6 +28,14 @@ banner-credit: "Kytalyk, Siberia © Gabriela Schaepman-Strub"
 
 ### 2026
 
+- [Canopy occlusion weakens anisotropy of artificial light at night: Evidence from multi-angle UAV observations and semi-empirical modeling](https://doi.org/10.1016/j.rse.2026.115808)
+  [J. Li et al., *Remote Sensing of Environment*]{.pub-meta}
+- [Drivers of reduced permafrost cooling efficacy of equatorial stratospheric aerosol injection in the Eastern Arctic compared to a moderate emission pathway](https://doi.org/10.5194/esd-17-1779-2026)
+  [I. Businger et al., *Earth System Dynamics*]{.pub-meta}
+- [Vegetation-driven shifts in soil microbial communities and predicted carbon-cycling potential across soil depths in High-Arctic islands](https://doi.org/10.1186/s40793-026-00959-8)
+  [J. Cuartero et al., *Environmental Microbiome*]{.pub-meta}
+- [Vegetation of the surroundings of the scientific research station “Kytalyk” (northeastern Yakutia, Russia)](https://doi.org/10.17581/bp.2026.15217)
+  [M.Yu. Telyatnikov et al., *Botanica Pacifica*]{.pub-meta}
 - [Climate suitability of East Asian mangroves for nature-based solutions is limited by climate extremes](https://doi.org/10.5194/esd-17-1687-2026)
   [R. Chen et al., *Earth System Dynamics*]{.pub-meta}
 - [Does higher-resolution climate forcing improve impact model performance?](https://doi.org/10.1088/1748-9326/aeb279)
