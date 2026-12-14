@@ -60,13 +60,35 @@ Put the photo in `gallery/photos/` and add one row to `gallery.csv`
 (may be empty). The caption becomes "title, location year © photographer".
 Rows are shown in the order of the file.
 
-### Publications — `publications.qmd`
-Plain Markdown, one entry per item:
+### Publications — `publications/publications.txt`
+One link per line, under a heading: `Selected` for the short list at the
+top of the page, then one heading per year (newest first). Entries are shown
+in the order of the file; leave an empty line before each heading.
 
-```markdown
-- [Title of the paper](https://doi.org/...)
-  [A. Author et al., *Journal*]{.pub-meta}
 ```
+Selected
+https://doi.org/10.1038/s41467-022-34049-3
+
+2026
+https://doi.org/10.1016/j.rse.2026.115808
+https://doi.org/10.5194/esd-17-1779-2026
+
+2025
+https://doi.org/10.1088/1748-9326/ae0fb1
+```
+
+To add a publication, paste its DOI link under the right year (start a new
+year with a line like `2027`). A DOI may also be written as `10.xxxx/...`.
+Links that are not DOIs (a PDF in `files/`, a web page) work too, and a line
+of plain text is shown as an entry without a link.
+
+Title, authors ("A. Author et al.") and journal come from
+`publications/details.csv` (columns `link`, `title`, `authors`, `journal`;
+edit in R with `read.csv()` / `write.csv()` or in Excel). For a DOI that is
+not in it yet, the build looks the details up online (Crossref or DataCite)
+and adds a row; links that are not DOIs need a row added by hand. To change
+how an entry looks, edit its row. `publications.qmd` only holds the page
+title, photo and section headings.
 
 ### Teaching — `teaching.qmd`
 One list item per course: code, name, short description, level and semester.
@@ -126,9 +148,10 @@ The custom domain (earthsystemscience.org) is set in Settings → Pages; no
 - `assets/banner.lua`: adds the page photo with the title.
 - `assets/site.js`: photo arrows on Home and next/previous in project pop-ups.
 - `scripts/prerender.R`: runs before every build; makes the project cards
-  and pop-ups (`projects/_projects.md`) and the gallery grid
-  (`gallery/_photos.md`). Base R only. Can also be run on its own in a
-  terminal from this folder: `Rscript scripts/prerender.R`.
+  and pop-ups (`projects/_projects.md`), the gallery grid
+  (`gallery/_photos.md`) and the publication lists (`publications/_*.md`).
+  Base R, plus the `jsonlite` package to look up new DOIs. Can also be run
+  on its own in a terminal from this folder: `Rscript scripts/prerender.R`.
 
 ## Licence
 Website code: MIT (see `LICENSE`), based on Owen Petchey's site.

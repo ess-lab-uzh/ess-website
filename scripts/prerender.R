@@ -1,9 +1,10 @@
 # Pre-render step: Quarto runs this automatically before every render,
 # both on your computer and on GitHub (see `pre-render:` in _quarto.yml).
-# Uses base R only, so there is nothing to install. It can also be run on
-# its own from a terminal in the website folder:  Rscript scripts/prerender.R
+# Uses base R, plus the jsonlite package only when a new publication's
+# details have to be looked up online. It can also be run on its own from a
+# terminal in the website folder:  Rscript scripts/prerender.R
 #
-# It does two things:
+# It does three things:
 #
 # 1. Projects. Reads every projects/<folder>/project.md and writes
 #    projects/_projects.md: the grid of project cards and the pop-up window
@@ -20,8 +21,16 @@
 # 2. Gallery. Reads gallery/gallery.csv and writes gallery/_photos.md,
 #    the photo grid that gallery.qmd includes.
 #
-# Never edit projects/_projects.md or gallery/_photos.md by hand: they are
-# rebuilt on every render. Edit the project.md files or gallery.csv instead.
+# 3. Publications. Reads publications/publications.txt (headings "Selected"
+#    and years, each followed by one link per line) and writes
+#    publications/_selected.md and publications/_all.md, which
+#    publications.qmd includes. Title, authors and journal of each link come
+#    from publications/details.csv. A DOI that is not there yet is looked up
+#    online (Crossref, then DataCite) and added to details.csv.
+#
+# Never edit projects/_projects.md, gallery/_photos.md or the publications/_*.md
+# files by hand: they are rebuilt on every render. Edit the project.md files,
+# gallery.csv or publications.txt instead.
 
 # ---- helpers --------------------------------------------------------------
 
@@ -168,4 +177,157 @@ if (file.exists(gal_csv)) {
   md <- c(md, ":::")
   write_utf8(md, file.path("gallery", "_photos.md"))
   message("prerender.R: wrote gallery/_photos.md (", nrow(g), " photo(s))")
+}
+
+# ---- 3. publications ------------------------------------------------------
+
+pub_txt <- file.path("publications", "publications.txt")
+pub_csv <- file.path("publications", "details.csv")
+
+if (file.exists(pub_txt)) {
+  # A DOI may be written as https://doi.org/10..., doi.org/10..., doi:10... or
+  # 10...; all mean the same publication. Other links are used as they are.
+  doi_of <- function(x) {
+    d <- sub("^(https?://)?(dx\\.)?doi\\.org/|^doi:\\s*", "", trimws(x), ignore.case = TRUE)
+    ifelse(grepl("^10\\.[0-9]+/\\S+$", d), d, NA_character_)
+  }
+  key_of  <- function(x) { d <- doi_of(x); ifelse(is.na(d), trimws(x), paste0("doi:", tolower(d))) }
+  link_of <- function(x) { d <- doi_of(x); ifelse(is.na(d), trimws(x), paste0("https://doi.org/", d)) }
+  is_link <- function(x) !is.na(doi_of(x)) | grepl("^(https?://|files/)", trimws(x))
+
+  csv_cols <- c("link", "title", "authors", "journal")
+  details <- if (file.exists(pub_csv)) {
+    read.csv(text = read_utf8(pub_csv), stringsAsFactors = FALSE,
+             colClasses = "character", na.strings = character(0), encoding = "UTF-8")
+  } else {
+    as.data.frame(setNames(replicate(4, character(), simplify = FALSE), csv_cols))
+  }
+  details <- details[, csv_cols]
+
+  # ---- read publications.txt into headings with their entries
+  lines <- trimws(read_utf8(pub_txt))
+  sections <- list()
+  for (l in lines) {
+    if (!nzchar(l) || startsWith(l, "#")) next
+    if (grepl("^[0-9]{4}$", l) || grepl("^selected", l, ignore.case = TRUE)) {
+      sections[[length(sections) + 1]] <- list(heading = l, entries = character())
+    } else if (length(sections) == 0) {
+      message("prerender.R: warning: publications.txt: '", l,
+              "' comes before the first heading (a year or Selected); skipped")
+    } else {
+      n <- length(sections)
+      sections[[n]]$entries <- c(sections[[n]]$entries, l)
+    }
+  }
+
+  # ---- look up DOIs that are not in details.csv yet
+  clean_text <- function(x) {
+    if (is.null(x) || length(x) == 0) return("")
+    x <- as.character(x[[1]])
+    x <- gsub("<[^>]+>", "", x)                       # HTML / MathML tags
+    x <- gsub("&lt;", "<", x, fixed = TRUE); x <- gsub("&gt;", ">", x, fixed = TRUE)
+    x <- gsub("&quot;", '"', x, fixed = TRUE); x <- gsub("&#39;", "'", x, fixed = TRUE)
+    x <- gsub("&amp;", "&", x, fixed = TRUE)
+    x <- gsub("\\s+", " ", trimws(x))
+    gsub("([][*_`\\\\])", "\\\\\\1", x)               # keep Markdown from reading [ ] * _ `
+  }
+  initials <- function(given) {
+    parts <- strsplit(trimws(given), "\\s+")[[1]]
+    paste0(vapply(parts, function(p) {
+      paste(paste0(substr(strsplit(p, "-", fixed = TRUE)[[1]], 1, 1), "."), collapse = "-")
+    }, ""), collapse = "")
+  }
+  first_author <- function(given, family, name, n) {
+    a <- if (!is.null(family) && nzchar(family)) {
+      if (!is.null(given) && nzchar(given)) paste(initials(given), family) else family
+    } else if (!is.null(name)) name else ""
+    a <- clean_text(a)
+    if (nzchar(a) && n > 1) paste(a, "et al.") else a
+  }
+  get_json <- function(u) {
+    tryCatch({
+      con <- url(u, encoding = "UTF-8")
+      on.exit(close(con))
+      jsonlite::fromJSON(paste(readLines(con, warn = FALSE), collapse = "\n"),
+                         simplifyVector = FALSE)
+    }, error = function(e) NULL, warning = function(w) NULL)
+  }
+  lookup_doi <- function(doi) {
+    enc <- utils::URLencode(doi)
+    cr <- get_json(paste0("https://api.crossref.org/works/", enc))
+    if (!is.null(cr$message)) {
+      m <- cr$message; au <- m$author
+      a1 <- if (length(au)) au[[1]] else list()
+      journal <- clean_text(m[["container-title"]])
+      if (!nzchar(journal)) journal <- clean_text(m$publisher)
+      return(c(title = clean_text(m$title),
+               authors = first_author(a1$given, a1$family, a1$name, length(au)),
+               journal = journal))
+    }
+    dc <- get_json(paste0("https://api.datacite.org/dois/", enc))
+    if (!is.null(dc$data$attributes)) {
+      m <- dc$data$attributes; au <- m$creators
+      a1 <- if (length(au)) au[[1]] else list()
+      pub <- m$publisher
+      if (is.list(pub)) pub <- pub$name
+      journal <- clean_text(m$container$title)
+      if (!nzchar(journal)) journal <- clean_text(pub)
+      return(c(title = clean_text(m$titles[[1]]$title),
+               authors = first_author(a1$givenName, a1$familyName, a1$name, length(au)),
+               journal = journal))
+    }
+    NULL
+  }
+
+  all_entries <- unique(unlist(lapply(sections, `[[`, "entries")))
+  known <- key_of(details$link[nzchar(details$title)])
+  todo  <- all_entries[!(key_of(all_entries) %in% known) & !is.na(doi_of(all_entries))]
+  if (length(todo) && !requireNamespace("jsonlite", quietly = TRUE)) {
+    message("prerender.R: warning: install the R package jsonlite to look up ",
+            length(todo), " new DOI(s); they are shown as plain links for now")
+    todo <- character()
+  }
+  added <- 0
+  for (e in todo) {
+    info <- lookup_doi(doi_of(e))
+    if (is.null(info) || !nzchar(info[["title"]])) {
+      message("prerender.R: warning: could not look up ", e, "; shown as a plain link")
+      next
+    }
+    details <- details[key_of(details$link) != key_of(e), , drop = FALSE]
+    details[nrow(details) + 1, ] <- c(link_of(e), info[["title"]], info[["authors"]], info[["journal"]])
+    added <- added + 1
+  }
+  if (added > 0) {
+    q <- function(x) paste0('"', gsub('"', '""', x, fixed = TRUE), '"')
+    write_utf8(c(paste(q(csv_cols), collapse = ","),
+                 apply(details, 1, function(r) paste(q(r), collapse = ","))), pub_csv)
+    message("prerender.R: added ", added, " publication(s) to publications/details.csv")
+  }
+
+  # ---- write the lists
+  entry_md <- function(e) {
+    i <- match(key_of(e), key_of(details$link))
+    d <- if (is.na(i)) list(title = "", authors = "", journal = "") else as.list(details[i, ])
+    link <- if (is_link(e)) link_of(e) else ""
+    title <- if (nzchar(d$title)) d$title else e
+    first <- if (nzchar(link)) paste0("- [", title, "](", link, ")") else paste0("- **", title, "**")
+    meta <- c(if (nzchar(d$authors)) d$authors, if (nzchar(d$journal)) paste0("*", d$journal, "*"))
+    if (length(meta)) c(first, paste0("  [", paste(meta, collapse = ", "), "]{.pub-meta}")) else first
+  }
+  head_md <- "<!-- Generated by scripts/prerender.R from publications/publications.txt. Do not edit. -->"
+  sel <- c(head_md, "")
+  all <- c(head_md, "")
+  for (s in sections) {
+    items <- unlist(lapply(s$entries, entry_md))
+    if (grepl("^selected", s$heading, ignore.case = TRUE)) {
+      sel <- c(sel, items, "")
+    } else {
+      all <- c(all, paste("###", s$heading), "", items, "")
+    }
+  }
+  write_utf8(sel, file.path("publications", "_selected.md"))
+  write_utf8(all, file.path("publications", "_all.md"))
+  message("prerender.R: wrote publications/_selected.md and _all.md (",
+          length(all_entries), " publication(s))")
 }
