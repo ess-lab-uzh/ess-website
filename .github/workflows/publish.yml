@@ -31,10 +31,11 @@ jobs:
           r-version: "release"
           use-public-rspm: true
 
-      # If/when pages need extra R packages beyond base R, list them in a
-      # DESCRIPTION file's Imports field and switch this to
-      # r-lib/actions/setup-r-dependencies@v2, or add explicit
-      # `Rscript -e 'install.packages(c("pkg1","pkg2"))'` lines here.
+      # jsonlite: used by scripts/prerender.R to look up the details of new
+      # DOIs in publications/publications.txt. Add other R packages here if
+      # pages ever need them.
+      - name: Install R packages
+        run: Rscript -e 'install.packages("jsonlite")'
 
       - name: Set up Quarto
         uses: quarto-dev/quarto-actions/setup@v2

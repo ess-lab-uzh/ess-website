@@ -14,8 +14,9 @@
 Thumbs.db
 desktop.ini
 
-# Note: projects/_projects.md and gallery/_photos.md are rebuilt by
-# scripts/prerender.R on every render, but are kept in the repository on purpose.
+# Note: projects/_projects.md, gallery/_photos.md and publications/_*.md are
+# rebuilt by scripts/prerender.R on every render, but are kept in the
+# repository on purpose.
 
 # Upload bundles
 *.zip
