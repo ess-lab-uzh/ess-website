@@ -8,6 +8,7 @@ https://doi.org/10.1080/15230430.2023.2203478
 https://doi.org/10.1088/1748-9326/aca5a1
 
 2026
+https://doi.org/10.5281/zenodo.24092858
 https://doi.org/10.1016/j.rse.2026.115808
 https://doi.org/10.5194/esd-17-1779-2026
 https://doi.org/10.1186/s40793-026-00959-8

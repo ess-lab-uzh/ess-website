@@ -2,6 +2,8 @@
 
 ### 2026
 
+- [Tundra Greenness](https://doi.org/10.5281/zenodo.24092858)
+  [G.V. Frost et al., *Arctic Report Card 2026*]{.pub-meta}
 - [Canopy occlusion weakens anisotropy of artificial light at night: Evidence from multi-angle UAV observations and semi-empirical modeling](https://doi.org/10.1016/j.rse.2026.115808)
   [J. Li et al., *Remote Sensing of Environment*]{.pub-meta}
 - [Drivers of reduced permafrost cooling efficacy of equatorial stratospheric aerosol injection in the Eastern Arctic compared to a moderate emission pathway](https://doi.org/10.5194/esd-17-1779-2026)
